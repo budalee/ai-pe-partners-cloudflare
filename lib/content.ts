@@ -249,7 +249,7 @@ export const finalCta = {
   title: ['Built for Capital', 'That Thinks in Decades.'],
   supporting:
     'Data-driven acquisition, permanent ownership, and institutional capital preservation — engineered for allocators measuring returns across generations.',
-  ctaPrimary: { label: 'Investor Inquiry', href: '#contact' },
+  ctaPrimary: { label: 'aipepartners@gmail.com', href: 'mailto:aipepartners@gmail.com?subject=Investor%20Inquiry' },
   ctaSecondary: { label: 'Explore the Strategy', href: '#strategy' },
 }
 
@@ -261,5 +261,5 @@ export const footer = {
     },
   ],
   disclosure:
-    'This website is for informational purposes only and does not constitute an offer to sell or a solicitation of an offer to buy any security, nor tax or legal advice. Contact details, regulatory registrations, and firm disclosures: [Content to be provided].',
+    'This website is for informational purposes only and does not constitute an offer to sell or a solicitation of an offer to buy any security, nor tax or legal advice. Investor inquiries: aipepartners@gmail.com. Regulatory registrations and firm disclosures: [Content to be provided].',
 }
