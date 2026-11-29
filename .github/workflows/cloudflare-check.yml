@@ -28,34 +28,41 @@ jobs:
           def get(path):
               request = urllib.request.Request(base + path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
               try:
-                  with urllib.request.urlopen(request, timeout=25) as response:
+                  with urllib.request.urlopen(request, timeout=20) as response:
                       return response.status, json.load(response)
               except urllib.error.HTTPError as error:
                   return error.code, {"success": False}
-              except (urllib.error.URLError, ValueError):
+              except (urllib.error.URLError, ValueError, TimeoutError):
                   return 0, {"success": False}
           status, result = get("/user/tokens/verify")
-          if not result.get("success") or result.get("result", {}).get("status") != "active":
-              sys.exit("Cloudflare token verification failed; HTTP " + str(status))
-          verified = result["result"]
-          print("TOKEN_ACTIVE: true")
-          print("TOKEN_EXPIRES: " + str(verified.get("expires_on", "not reported")))
+          active = bool(result.get("success") and result.get("result", {}).get("status") == "active")
+          print("USER_TOKEN_ACTIVE: " + str(active).lower() + "; HTTP " + str(status))
           account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
           accounts = [{"id": account_id}] if account_id else []
           if not accounts:
               status, result = get("/accounts?per_page=5")
+              print("ACCOUNT_ENUMERATION_HTTP: " + str(status))
               if result.get("success"):
                   accounts = result.get("result", [])
-              else:
-                  print("ACCOUNT_ID_REQUIRED: account enumeration unavailable; HTTP " + str(status))
+          if not accounts:
+              sys.exit("ACCOUNT_ID_REQUIRED: set the non-secret CLOUDFLARE_ACCOUNT_ID repository variable. Account-owned tokens require an account ID; a failed user-token check alone does not establish token validity.")
+          pages_allowed = False
           for account in accounts:
               identifier = account["id"]
               if len(identifier) != 32 or not all(c in "0123456789abcdef" for c in identifier.lower()):
                   sys.exit("Invalid Cloudflare account ID")
               print("ACCOUNT_ID: " + identifier)
+              if not active:
+                  status, result = get("/accounts/" + identifier + "/tokens/verify")
+                  account_active = bool(result.get("success") and result.get("result", {}).get("status") == "active")
+                  print("ACCOUNT_TOKEN_ACTIVE: " + str(account_active).lower() + "; HTTP " + str(status))
               status, projects = get("/accounts/" + identifier + "/pages/projects")
-              print("PAGES_READ_ALLOWED: " + str(bool(projects.get("success"))).lower() + "; HTTP " + str(status))
-              if projects.get("success"):
+              allowed = bool(projects.get("success"))
+              pages_allowed = pages_allowed or allowed
+              print("PAGES_READ_ALLOWED: " + str(allowed).lower() + "; HTTP " + str(status))
+              if allowed:
                   print("PAGES_PROJECTS: " + json.dumps([p["name"] for p in projects.get("result", [])]))
+          if not pages_allowed:
+              sys.exit("Pages access is not verified. Check account ID, token expiration, and Account Cloudflare Pages permissions.")
           print("READ_ONLY_CHECK_COMPLETE: no resource, deployment, or DNS writes")
           PY
