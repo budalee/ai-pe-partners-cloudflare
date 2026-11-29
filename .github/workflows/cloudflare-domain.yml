@@ -1,0 +1,103 @@
+name: Connect approved custom domain
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prepare free Cloudflare DNS and preserve email records
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error, urllib.parse
+          from pathlib import Path
+          account = os.environ['CLOUDFLARE_ACCOUNT_ID']
+          token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
+          assert len(account) == 32 and token, 'Missing Cloudflare configuration'
+          base = 'https://api.cloudflare.com/client/v4'
+          domain = 'aipepartners.com'
+          project = 'aipepartners-site'
+          def api(path, data=None):
+              request = urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, data=None if data is None else json.dumps(data).encode())
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      result = json.load(response)
+              except urllib.error.HTTPError as error:
+                  sys.exit('Cloudflare request failed; HTTP ' + str(error.code) + '; endpoint ' + path.split('?')[0])
+              if not result.get('success'):
+                  sys.exit('Cloudflare rejected endpoint ' + path.split('?')[0])
+              return result['result']
+          def dns(name, kind):
+              query = urllib.parse.urlencode({'name': name, 'type': kind})
+              with urllib.request.urlopen('https://dns.google/resolve?' + query, timeout=20) as response:
+                  result = json.load(response)
+              assert result.get('Status') in (0, 3), 'Public DNS query failed'
+              return result.get('Answer', [])
+          backup = {'domain': domain, 'registrar': 'Sav.com, LLC', 'registrar_mode': 'Sav Coming Soon Page; custom record list inspected and empty before migration', 'records': {}}
+          for kind in ['NS', 'SOA', 'A', 'AAAA', 'MX', 'TXT', 'CAA', 'DS']:
+              backup['records'][kind] = dns(domain, kind)
+          backup['records']['www_CNAME'] = dns('www.' + domain, 'CNAME')
+          Path('dns-before-migration.json').write_text(json.dumps(backup, indent=2))
+          print('PUBLIC_DNS_SNAPSHOT: ' + json.dumps(backup))
+          assert not any(r.get('type') == 15 for r in backup['records']['MX']), 'New MX records detected; preserve and review before migration'
+          assert not any(r.get('type') == 43 for r in backup['records']['DS']), 'Existing DNSSEC DS requires review before nameserver migration'
+          texts = [r.get('data', '').strip(chr(34)) for r in backup['records']['TXT'] if r.get('type') == 16]
+          assert 'v=spf1 -all' in texts, 'Existing SPF differs from the inspected parking configuration'
+          project_path = '/accounts/' + account + '/pages/projects/' + project
+          site = api(project_path)
+          production = site.get('canonical_deployment') or {}
+          assert production.get('environment') == 'production', 'Production deployment is not ready'
+          assert production.get('latest_stage', {}).get('status') == 'success', 'Production deployment has not succeeded'
+          print('PRODUCTION_DEPLOYMENT: ' + production.get('url', ''))
+          zones = api('/zones?' + urllib.parse.urlencode({'name': domain, 'account.id': account}))
+          assert len(zones) <= 1, 'Ambiguous Cloudflare zone'
+          zone = zones[0] if zones else api('/zones', {'account': {'id': account}, 'name': domain, 'type': 'full'})
+          assert zone.get('account', {}).get('id') == account and zone.get('name') == domain, 'Unexpected zone ownership'
+          plan = zone.get('plan', {})
+          assert plan.get('legacy_id') == 'free' and float(plan.get('price', 0)) == 0, 'Only a free Cloudflare zone is authorized'
+          zone_id = zone['id']
+          print('ZONE_ID: ' + zone_id)
+          print('ZONE_STATUS: ' + zone.get('status', ''))
+          print('CLOUDFLARE_NAMESERVERS: ' + json.dumps(zone.get('name_servers', [])))
+          existing = api('/zones/' + zone_id + '/dns_records?per_page=100')
+          Path('cloudflare-dns-before.json').write_text(json.dumps(existing, indent=2))
+          assert len(existing) < 100, 'Review pagination before modifying an existing zone'
+          for record in existing:
+              if record.get('name') in (domain, 'www.' + domain) and record.get('type') in ('A', 'AAAA', 'CNAME'):
+                  assert record.get('type') == 'CNAME' and record.get('content', '').rstrip('.') == project + '.pages.dev', 'Existing website DNS differs; preserve and review'
+          spf = [r for r in existing if r.get('name') == domain and r.get('type') == 'TXT' and r.get('content', '').startswith('v=spf1')]
+          assert not spf or all(r['content'] == 'v=spf1 -all' for r in spf), 'Existing SPF differs; preserve and review'
+          if not spf:
+              api('/zones/' + zone_id + '/dns_records', {'type': 'TXT', 'name': domain, 'content': 'v=spf1 -all', 'ttl': 1})
+          custom_domains = api(project_path + '/domains')
+          for host in [domain, 'www.' + domain]:
+              if not any(d.get('name') == host for d in custom_domains):
+                  api(project_path + '/domains', {'name': host})
+              records = api('/zones/' + zone_id + '/dns_records?' + urllib.parse.urlencode({'name': host, 'type': 'CNAME'}))
+              if not records:
+                  api('/zones/' + zone_id + '/dns_records', {'type': 'CNAME', 'name': host, 'content': project + '.pages.dev', 'ttl': 1, 'proxied': True})
+              else:
+                  assert all(r.get('content', '').rstrip('.') == project + '.pages.dev' for r in records), 'Unexpected CNAME; no overwrite allowed'
+          for item in api(project_path + '/domains'):
+              print('CUSTOM_DOMAIN: ' + item['name'] + '; status=' + item.get('status', ''))
+          print('DNS_PREPARED: apex and www target Cloudflare Pages; existing SPF preserved; no records deleted')
+          print('Registrar nameserver update is still required unless already completed')
+          PY
+      - name: Preserve DNS snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dns-migration-snapshots
+          path: |
+            dns-before-migration.json
+            cloudflare-dns-before.json
+          retention-days: 30
+          if-no-files-found: ignore
