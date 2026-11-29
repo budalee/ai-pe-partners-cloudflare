@@ -1,42 +1,54 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useInView } from 'motion/react'
 
-type CountUpProps = {
-  value: number
-  duration?: number
-  className?: string
-}
+type CountUpProps = { value: number; duration?: number; className?: string }
 
 export function CountUp({ value, duration = 1.6, className }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  const [display, setDisplay] = useState(0)
+  const [frame, setFrame] = useState<{ target: number; duration: number; number: number } | null>(null)
 
   useEffect(() => {
-    if (!inView) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce) {
-      setDisplay(value)
-      return
-    }
+    setFrame(null)
+    const element = ref.current
+    if (!element || !Number.isFinite(value) || !Number.isFinite(duration) || duration <= 0 ||
+        typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (motion.matches || typeof motion.addEventListener !== 'function') return
     let raf = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / (duration * 1000), 1)
-      // easeOutCubic
-      const eased = 1 - Math.pow(1 - t, 3)
-      setDisplay(Math.round(eased * value))
-      if (t < 1) raf = requestAnimationFrame(tick)
+    let stopped = false
+    const stop = () => {
+      stopped = true
+      cancelAnimationFrame(raf)
+      setFrame(null)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [inView, value, duration])
+    const onMotionChange = () => { if (motion.matches) stop() }
+    motion.addEventListener('change', onMotionChange)
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting) || stopped) return
+      observer.disconnect()
+      const start = performance.now()
+      const tick = (now: number) => {
+        if (stopped) return
+        const progress = Math.min(Math.max((now - start) / (duration * 1000), 0), 1)
+        setFrame({ target: value, duration, number: Math.round((1 - Math.pow(1 - progress, 3)) * value) })
+        if (progress < 1) raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+    }, { rootMargin: '-60px' })
+    observer.observe(element)
+    return () => {
+      stopped = true
+      observer.disconnect()
+      cancelAnimationFrame(raf)
+      motion.removeEventListener('change', onMotionChange)
+    }
+  }, [value, duration])
 
   return (
     <span ref={ref} className={className}>
-      {display}
+      <span className="sr-only">{value}</span>
+      <span aria-hidden="true">{frame?.target === value && frame.duration === duration && duration > 0 ? frame.number : value}</span>
     </span>
   )
 }

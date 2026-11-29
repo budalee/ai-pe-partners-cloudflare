@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { nav, site } from '@/lib/content'
 import { cn } from '@/lib/utils'
@@ -36,7 +36,7 @@ export function SiteHeader() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false)
-        menuButtonRef.current?.focus()
+        restoreMenuFocus()
         return
       }
 
@@ -60,12 +60,62 @@ export function SiteHeader() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
+  const pendingFocusRef = useRef(0)
+
+  useEffect(() => () => cancelAnimationFrame(pendingFocusRef.current), [])
+
+  function restoreMenuFocus() {
+    cancelAnimationFrame(pendingFocusRef.current)
+    pendingFocusRef.current = requestAnimationFrame(() => menuButtonRef.current?.focus())
+  }
+
+  function onNavigate(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const id = event.currentTarget.hash.slice(1)
+    setOpen(false)
+    cancelAnimationFrame(pendingFocusRef.current)
+    pendingFocusRef.current = requestAnimationFrame(() => {
+      const target = document.getElementById(id)
+      if (!target) return
+      const hadTabIndex = target.hasAttribute('tabindex')
+      if (!hadTabIndex) target.setAttribute('tabindex', '-1')
+      target.focus({ preventScroll: true })
+      if (!hadTabIndex) target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+    })
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const onResize = () => {
+      if (!desktop.matches) return
+      setOpen(false)
+      cancelAnimationFrame(pendingFocusRef.current)
+      pendingFocusRef.current = requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>('nav[aria-label="Primary"] a')?.focus()
+      })
+    }
+    desktop.addEventListener('change', onResize)
+    onResize()
+    return () => desktop.removeEventListener('change', onResize)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const elements = Array.from(document.querySelectorAll<HTMLElement>('main, footer'))
+    const headerContent = menuRef.current?.previousElementSibling
+    if (headerContent instanceof HTMLElement) elements.push(headerContent)
+    const previous = elements.map((element) => ({ element, inert: element.inert }))
+    elements.forEach((element) => { element.inert = true })
+    return () => previous.forEach(({ element, inert }) => { element.inert = inert })
+  }, [open])
+
   return (
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-colors duration-500',
         scrolled
-          ? 'border-b border-border/70 bg-background/85 backdrop-blur-md'
+          ? 'border-b border-border/70 bg-background/95'
           : 'border-b border-transparent bg-transparent',
       )}
     >
@@ -135,9 +185,10 @@ export function SiteHeader() {
         role="dialog"
         aria-modal={open ? 'true' : undefined}
         aria-label="Mobile navigation"
+        aria-hidden={!open}
         inert={!open}
         className={cn(
-          'fixed inset-0 z-50 bg-navy text-navy-foreground transition-opacity duration-300 lg:hidden',
+          'fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-navy text-navy-foreground transition-opacity duration-300 lg:hidden',
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
         )}
       >
@@ -148,7 +199,7 @@ export function SiteHeader() {
             type="button"
             onClick={() => {
               setOpen(false)
-              menuButtonRef.current?.focus()
+              restoreMenuFocus()
             }}
             className="inline-flex h-10 w-10 items-center justify-center"
             aria-label="Close menu"
@@ -161,7 +212,7 @@ export function SiteHeader() {
             <a
               key={item.href}
               href={item.href}
-              onClick={() => setOpen(false)}
+              onClick={onNavigate}
               className="border-b border-navy-foreground/15 py-5 font-serif text-2xl"
             >
               <span className="mr-4 font-sans text-xs tracking-label text-navy-foreground/40">
@@ -172,7 +223,7 @@ export function SiteHeader() {
           ))}
           <a
             href="#contact"
-            onClick={() => setOpen(false)}
+            onClick={onNavigate}
             className="mt-10 inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[color:var(--cobalt)]"
           >
             Investor Inquiry
