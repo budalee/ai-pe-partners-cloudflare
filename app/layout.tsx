@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Newsreader, Inter } from 'next/font/google'
+import { MotionConfig } from 'motion/react'
 import './globals.css'
 
 const newsreader = Newsreader({
@@ -43,7 +44,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${newsreader.variable} ${inter.variable} bg-background`}>
       <body className="font-sans antialiased">
-        {children}
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

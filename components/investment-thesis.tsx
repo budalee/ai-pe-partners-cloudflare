@@ -47,7 +47,7 @@ export function InvestmentThesis() {
                 </h3>
                 <p className="mt-4 leading-relaxed text-navy-foreground/65">{pillar.body}</p>
                 <motion.span
-                  initial={{ scaleX: 0 }}
+                  initial={false}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.7, delay: 0.2 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}

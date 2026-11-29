@@ -30,23 +30,6 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="lg:col-span-2 lg:col-start-11">
-            <p className="mb-5 text-xs font-medium tracking-label text-muted-foreground">
-              LEGAL
-            </p>
-            <ul className="flex flex-col gap-3">
-              {footer.legal.map((item) => (
-                <li key={item.label}>
-                  <a
-                    href={item.href}
-                    className="text-sm text-foreground/80 transition-colors hover:text-accent"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
 
         <div className="mt-16 border-t border-border pt-8">

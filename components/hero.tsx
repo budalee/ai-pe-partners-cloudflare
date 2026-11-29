@@ -29,7 +29,7 @@ export function Hero() {
 
       <div className="relative mx-auto flex min-h-[100svh] max-w-[1440px] flex-col justify-end px-6 pb-20 pt-32 lg:px-10 lg:pb-28">
         <motion.p
-          initial={{ opacity: 0, y: 16 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="mb-6 text-xs font-medium tracking-label text-[color:var(--cobalt)]"
@@ -42,7 +42,7 @@ export function Hero() {
             <span key={line} className="block overflow-hidden">
               <motion.span
                 className="block"
-                initial={{ y: '110%' }}
+                initial={false}
                 animate={{ y: 0 }}
                 transition={{
                   duration: 0.9,
@@ -57,7 +57,7 @@ export function Hero() {
         </h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 16 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 max-w-xl text-lg leading-relaxed text-navy-foreground/75 text-pretty"
@@ -66,7 +66,7 @@ export function Hero() {
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
           className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
@@ -90,7 +90,7 @@ export function Hero() {
 
       {/* Scroll cue */}
       <motion.div
-        initial={{ opacity: 0 }}
+        initial={false}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.2, duration: 1 }}
         className="pointer-events-none absolute bottom-8 right-6 hidden items-center gap-3 lg:right-10 lg:flex"

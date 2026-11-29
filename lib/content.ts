@@ -260,11 +260,6 @@ export const footer = {
       links: nav.map((n) => ({ label: n.label, href: n.href })),
     },
   ],
-  legal: [
-    { label: 'Legal', href: '#' },
-    { label: 'Privacy', href: '#' },
-    { label: 'Disclosures', href: '#' },
-  ],
   disclosure:
     'This website is for informational purposes only and does not constitute an offer to sell or a solicitation of an offer to buy any security, nor tax or legal advice. Contact details, regulatory registrations, and firm disclosures: [Content to be provided].',
 }

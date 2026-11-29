@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Menu, X, ArrowUpRight } from 'lucide-react'
 import { nav, site } from '@/lib/content'
 import { cn } from '@/lib/utils'
@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils'
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -17,10 +20,44 @@ export function SiteHeader() {
   }, [])
 
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
+    if (!open) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus()
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
     }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        menuButtonRef.current?.focus()
+        return
+      }
+
+      if (event.key === 'Tab' && menuRef.current) {
+        const focusable = menuRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled])',
+        )
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
   return (
@@ -75,6 +112,7 @@ export function SiteHeader() {
           </a>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setOpen(true)}
             className={cn(
@@ -82,6 +120,8 @@ export function SiteHeader() {
               scrolled ? 'text-foreground' : 'text-navy-foreground',
             )}
             aria-label="Open menu"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -90,6 +130,12 @@ export function SiteHeader() {
 
       {/* Mobile full-screen menu */}
       <div
+        ref={menuRef}
+        id="mobile-menu"
+        role="dialog"
+        aria-modal={open ? 'true' : undefined}
+        aria-label="Mobile navigation"
+        inert={!open}
         className={cn(
           'fixed inset-0 z-50 bg-navy text-navy-foreground transition-opacity duration-300 lg:hidden',
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
@@ -98,8 +144,12 @@ export function SiteHeader() {
         <div className="flex h-16 items-center justify-between px-6 md:h-20">
           <span className="font-serif text-lg font-medium">{site.wordmark}</span>
           <button
+            ref={closeButtonRef}
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false)
+              menuButtonRef.current?.focus()
+            }}
             className="inline-flex h-10 w-10 items-center justify-center"
             aria-label="Close menu"
           >

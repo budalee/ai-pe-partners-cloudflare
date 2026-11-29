@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'motion/react'
-import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { finalCta } from '@/lib/content'
 import { AiMesh } from '@/components/ai-mesh'
 
@@ -22,7 +22,7 @@ export function InvestorCta() {
               <span key={l} className="block overflow-hidden">
                 <motion.span
                   className="block"
-                  initial={{ y: '110%' }}
+                  initial={false}
                   whileInView={{ y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.9, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] }}
@@ -34,7 +34,7 @@ export function InvestorCta() {
           </h2>
 
           <motion.p
-            initial={{ opacity: 0, y: 16 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.3 }}
@@ -44,19 +44,15 @@ export function InvestorCta() {
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.42 }}
             className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
           >
-            <a
-              href="mailto:investors@aipepartners.example"
-              className="group inline-flex items-center gap-2 bg-[color:var(--cobalt)] px-8 py-4 text-sm font-medium tracking-wide text-navy-foreground transition-colors hover:bg-[color:var(--cobalt)]/90"
-            >
-              {finalCta.ctaPrimary.label}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </a>
+            <p className="max-w-md text-sm leading-relaxed text-navy-foreground/70">
+              Investor inquiry contact details: [Content to be provided].
+            </p>
             <a
               href={finalCta.ctaSecondary.href}
               className="group inline-flex items-center gap-1.5 border-b border-navy-foreground/40 pb-1 text-sm font-medium tracking-wide text-navy-foreground transition-colors hover:border-navy-foreground"

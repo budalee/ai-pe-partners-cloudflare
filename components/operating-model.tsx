@@ -48,7 +48,7 @@ export function OperatingModel() {
               {operating.chain.map((node, i) => (
                 <div key={node} className="flex items-center gap-4">
                   <motion.span
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={false}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: i * 0.08 }}

@@ -34,7 +34,7 @@ export function StructureDiagram() {
               {structure.diagram.map((node, i) => (
                 <div key={node}>
                   <motion.div
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={false}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: '-60px' }}
                     transition={{ duration: 0.6, delay: i * 0.12 }}

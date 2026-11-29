@@ -23,6 +23,8 @@ export function AiMesh({ className, density = 46, tint = '99, 130, 220' }: AiMes
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+    const canvasElement = canvas as HTMLCanvasElement
+    const drawingContext = ctx as CanvasRenderingContext2D
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let width = 0
@@ -34,15 +36,15 @@ export function AiMesh({ className, density = 46, tint = '99, 130, 220' }: AiMes
     let nodes: Node[] = []
 
     function resize() {
-      const parent = canvas.parentElement
+      const parent = canvasElement.parentElement
       if (!parent) return
       width = parent.clientWidth
       height = parent.clientHeight
-      canvas.width = width * dpr
-      canvas.height = height * dpr
-      canvas.style.width = `${width}px`
-      canvas.style.height = `${height}px`
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      canvasElement.width = width * dpr
+      canvasElement.height = height * dpr
+      canvasElement.style.width = `${width}px`
+      canvasElement.style.height = `${height}px`
+      drawingContext.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const count = Math.max(18, Math.round((width * height) / (18000 - density * 200)))
       nodes = Array.from({ length: count }, () => ({
@@ -51,12 +53,16 @@ export function AiMesh({ className, density = 46, tint = '99, 130, 220' }: AiMes
         vx: (Math.random() - 0.5) * 0.12,
         vy: (Math.random() - 0.5) * 0.12,
       }))
+      if (reduce) {
+        draw()
+        cancelAnimationFrame(raf)
+      }
     }
 
     const maxDist = 150
 
     function draw() {
-      ctx.clearRect(0, 0, width, height)
+      drawingContext.clearRect(0, 0, width, height)
 
       for (const n of nodes) {
         n.x += n.vx
@@ -74,21 +80,21 @@ export function AiMesh({ className, density = 46, tint = '99, 130, 220' }: AiMes
           const dist = Math.hypot(dx, dy)
           if (dist < maxDist) {
             const alpha = (1 - dist / maxDist) * 0.22
-            ctx.strokeStyle = `rgba(${tint}, ${alpha})`
-            ctx.lineWidth = 1
-            ctx.beginPath()
-            ctx.moveTo(a.x, a.y)
-            ctx.lineTo(b.x, b.y)
-            ctx.stroke()
+            drawingContext.strokeStyle = `rgba(${tint}, ${alpha})`
+            drawingContext.lineWidth = 1
+            drawingContext.beginPath()
+            drawingContext.moveTo(a.x, a.y)
+            drawingContext.lineTo(b.x, b.y)
+            drawingContext.stroke()
           }
         }
       }
 
       for (const n of nodes) {
-        ctx.fillStyle = `rgba(${tint}, 0.5)`
-        ctx.beginPath()
-        ctx.arc(n.x, n.y, 1.4, 0, Math.PI * 2)
-        ctx.fill()
+        drawingContext.fillStyle = `rgba(${tint}, 0.5)`
+        drawingContext.beginPath()
+        drawingContext.arc(n.x, n.y, 1.4, 0, Math.PI * 2)
+        drawingContext.fill()
       }
 
       raf = requestAnimationFrame(draw)

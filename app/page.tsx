@@ -14,20 +14,25 @@ import { SiteFooter } from '@/components/site-footer'
 
 export default function Page() {
   return (
-    <main>
+    <>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <SiteHeader />
-      <Hero />
-      <InvestmentProblem />
-      <StrategySection />
-      <OperatingModel />
-      <CapitalMetrics />
-      <StructureDiagram />
-      <GovernanceArchitecture />
-      <RiskFramework />
-      <VendorDiscipline />
-      <InvestmentThesis />
-      <InvestorCta />
+      <main id="main-content" tabIndex={-1}>
+        <Hero />
+        <InvestmentProblem />
+        <StrategySection />
+        <OperatingModel />
+        <CapitalMetrics />
+        <StructureDiagram />
+        <GovernanceArchitecture />
+        <RiskFramework />
+        <VendorDiscipline />
+        <InvestmentThesis />
+        <InvestorCta />
+      </main>
       <SiteFooter />
-    </main>
+    </>
   )
 }
