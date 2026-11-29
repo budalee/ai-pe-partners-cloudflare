@@ -1,0 +1,106 @@
+name: Cloudflare Pages
+
+on:
+  push:
+    branches: [main, cloudflare-setup]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install pnpm
+        run: npm install --global pnpm@10
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing static website
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: pnpm build
+      - name: Check TypeScript
+        run: pnpm typecheck
+      - name: Validate exported website
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids, self.anchors = set(), []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get('id'):
+                      self.ids.add(attrs['id'])
+                  if tag == 'a' and attrs.get('href', '').startswith('#'):
+                      self.anchors.append(attrs['href'][1:])
+          root = Path('out')
+          html = (root / 'index.html').read_text()
+          page = Page()
+          page.feed(html)
+          assert page.anchors and all(anchor and anchor in page.ids for anchor in page.anchors), 'Broken navigation anchor'
+          assert 'aipepartners.example' not in html, 'Placeholder email address'
+          assert (root / '404.html').is_file(), 'Missing static 404 page'
+          assert not (root / '_worker.js').exists(), 'Unexpected server runtime'
+          files = [p for p in root.rglob('*') if p.is_file()]
+          assert len(files) <= 20000, 'Free-plan file count limit exceeded'
+          assert all(p.stat().st_size <= 25 * 1024 * 1024 for p in files), 'Pages file size limit exceeded'
+          print(f'Validated {len(page.anchors)} navigation anchors and {len(files)} static files')
+          PY
+      - name: Prepare Pages project without DNS changes
+        if: github.ref_name == 'cloudflare-setup' || (github.ref_name == 'main' && vars.CLOUDFLARE_PRODUCTION_ENABLED == 'true')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          account = os.environ['CLOUDFLARE_ACCOUNT_ID']
+          token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
+          if len(account) != 32 or any(c not in '0123456789abcdef' for c in account.lower()) or not token:
+              sys.exit('Missing or invalid Cloudflare credentials')
+          url = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/pages/projects'
+          headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+          def call(endpoint, data=None):
+              request = urllib.request.Request(endpoint, headers=headers, data=data)
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, {'success': False}
+          status, response = call(url + '/aipepartners-site')
+          if status == 404:
+              status, response = call(url, json.dumps({'name': 'aipepartners-site', 'production_branch': 'main'}).encode())
+          if not response.get('success'):
+              sys.exit('Pages project preparation failed; HTTP ' + str(status))
+          project = response['result']
+          if project.get('source') or project.get('production_branch') != 'main':
+              sys.exit('Existing project configuration differs; review required')
+          print('PAGES_PROJECT: ' + project['name'])
+          print('PAGES_SUBDOMAIN: ' + project['subdomain'])
+          print('No domain, DNS, email, billing, or plan settings changed')
+          PY
+      - name: Deploy preview or approved production
+        if: github.ref_name == 'cloudflare-setup' || (github.ref_name == 'main' && vars.CLOUDFLARE_PRODUCTION_ENABLED == 'true')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx --yes wrangler@4 pages deploy out --project-name=aipepartners-site --branch="$DEPLOY_BRANCH"

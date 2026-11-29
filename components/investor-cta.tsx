@@ -50,9 +50,17 @@ export function InvestorCta() {
             transition={{ duration: 0.8, delay: 0.42 }}
             className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
           >
-            <p className="max-w-md text-sm leading-relaxed text-navy-foreground/70">
-              Investor inquiry contact details: [Content to be provided].
-            </p>
+            <div className="min-w-0">
+              <p className="mb-2 text-xs font-medium tracking-wide text-navy-foreground/70">
+                INVESTOR INQUIRIES
+              </p>
+              <a
+                href={finalCta.ctaPrimary.href}
+                className="inline-block break-all border-b border-navy-foreground/40 pb-1 text-base font-medium text-navy-foreground transition-colors hover:border-navy-foreground"
+              >
+                {finalCta.ctaPrimary.label}
+              </a>
+            </div>
             <a
               href={finalCta.ctaSecondary.href}
               className="group inline-flex items-center gap-1.5 border-b border-navy-foreground/40 pb-1 text-sm font-medium tracking-wide text-navy-foreground transition-colors hover:border-navy-foreground"
