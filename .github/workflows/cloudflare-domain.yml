@@ -17,7 +17,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, sys, urllib.request, urllib.error, urllib.parse
+          import json, os, shlex, sys, urllib.request, urllib.error, urllib.parse
           from pathlib import Path
           account = os.environ['CLOUDFLARE_ACCOUNT_ID']
           token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
@@ -77,6 +77,15 @@ jobs:
           assert not spf or all(r['content'] == 'v=spf1 -all' for r in spf), 'Existing SPF differs; preserve and review'
           if not spf:
               api('/zones/' + zone_id + '/dns_records', {'type': 'TXT', 'name': domain, 'content': 'v=spf1 -all', 'ttl': 1})
+          current_caa = api('/zones/' + zone_id + '/dns_records?' + urllib.parse.urlencode({'name': domain, 'type': 'CAA'}))
+          for old in backup['records']['CAA']:
+              if old.get('type') != 257:
+                  continue
+              flags, tag, value = shlex.split(old['data'])
+              data = {'flags': int(flags), 'tag': tag, 'value': value}
+              if not any(r.get('data') == data for r in current_caa):
+                  api('/zones/' + zone_id + '/dns_records', {'type': 'CAA', 'name': domain, 'data': data, 'ttl': 1})
+          print('Existing certificate authority records preserved')
           custom_domains = api(project_path + '/domains')
           for host in [domain, 'www.' + domain]:
               if not any(d.get('name') == host for d in custom_domains):
