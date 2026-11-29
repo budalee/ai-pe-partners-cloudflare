@@ -2,6 +2,11 @@ name: Cloudflare connection check
 
 on:
   workflow_dispatch:
+    inputs:
+      retry_validation:
+        description: Retry pending Cloudflare certificate validation once
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -14,6 +19,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RETRY_VALIDATION: ${{ inputs.retry_validation }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -21,8 +27,8 @@ jobs:
           account = os.environ['CLOUDFLARE_ACCOUNT_ID']
           token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
           base = 'https://api.cloudflare.com/client/v4'
-          def api(path):
-              request = urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json'})
+          def api(path, method="GET"):
+              request = urllib.request.Request(base + path, headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/json'}, method=method)
               try:
                   with urllib.request.urlopen(request, timeout=20) as response:
                       data = json.load(response)
@@ -40,10 +46,15 @@ jobs:
           assert any(r.get('type') == 'CAA' and r.get('name') == 'aipepartners.com' and r.get('data', {}).get('tag') == 'issue' and r.get('data', {}).get('value') == 'letsencrypt.org' for r in records), 'Original CAA missing'
           print('FREE_PLAN_AND_PRESERVED_SPF_CAA: verified')
           hosts = ['aipepartners.com', 'www.aipepartners.com']
+          if os.environ.get('RETRY_VALIDATION') == 'true':
+              for item in api('/accounts/' + account + '/pages/projects/aipepartners-site/domains'):
+                  if item['name'] in hosts and item.get('status') == 'pending':
+                      api('/accounts/' + account + '/pages/projects/aipepartners-site/domains/' + item['name'], method='PATCH')
+                      print('VALIDATION_RETRY_REQUESTED: ' + item['name'], flush=True)
           for attempt in range(12):
               zone = api('/zones/' + zone_id)
               domains = api('/accounts/' + account + '/pages/projects/aipepartners-site/domains')
-              states = {d['name']: {'status': d.get('status'), 'validation': d.get('validation_data', {}).get('status'), 'verification': d.get('verification_data', {}).get('status')} for d in domains if d['name'] in hosts}
+              states = {d['name']: {'status': d.get('status'), 'validation': d.get('validation_data', {}).get('status'), 'verification': d.get('verification_data', {}).get('status'), 'authority': d.get('certificate_authority'), 'validation_method': d.get('validation_data', {}).get('method')} for d in domains if d['name'] in hosts}
               print('CHECK ' + str(attempt + 1) + ': ZONE=' + zone.get('status', '') + '; DOMAINS=' + json.dumps(states), flush=True)
               ready = zone.get('status') == 'active' and all(states.get(host, {}).get('status') == 'active' for host in hosts)
               for host in hosts:
@@ -54,7 +65,7 @@ jobs:
                           print('HTTPS ' + host + ': HTTP ' + str(response.status) + '; content_and_inquiry=' + str(passed).lower(), flush=True)
                           ready = ready and passed
                   except Exception as error:
-                      print('HTTPS ' + host + ': ' + type(error).__name__, flush=True)
+                      print('HTTPS ' + host + ': ' + type(error).__name__ + '; HTTP=' + str(getattr(error, 'code', 'none')), flush=True)
                       ready = False
               if ready:
                   print('LIVE_DOMAIN_VERIFICATION_PASSED: both domains, HTTPS certificate validation, homepage content and investor inquiry target', flush=True)
@@ -63,5 +74,5 @@ jobs:
                   time.sleep(15)
           else:
               sys.exit('Domain activation or public HTTPS is still pending; production pages.dev remains available')
-          print('Read-only verification; no DNS, deployment, or billing changes')
+          print('Verification complete; no DNS records, deployment, or billing settings changed')
           PY
