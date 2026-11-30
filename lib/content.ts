@@ -163,7 +163,7 @@ export const governance = {
     {
       level: 'LEVEL 02',
       title: 'Independent Replication Trails',
-      body: 'Independent replication trails provide verifiable, reproducible valuation documentation, supported by IQ-EQ and VRC.',
+      body: 'Independent replication trails provide verifiable, reproducible valuation documentation, to be supported by an independent fund administrator and valuation agent.',
     },
     {
       level: 'LEVEL 03',
@@ -214,7 +214,8 @@ export const vendor = {
       body: 'Disciplined procurement secures market-low rates and locks in structural cost advantages over the holding period.',
     },
   ],
-  partners: ['Seyfarth Shaw', 'Clifford Chance', 'IQ-EQ', 'Vigilant'],
+  // Add a firm name here only after a signed engagement. The section is hidden while this list is empty.
+  partners: [] as string[],
   partnersNote:
     'Institutional-grade partners referenced in the fund materials. No endorsement is implied beyond the source.',
 }

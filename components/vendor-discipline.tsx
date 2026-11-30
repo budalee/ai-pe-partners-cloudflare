@@ -38,7 +38,8 @@ export function VendorDiscipline() {
         ))}
       </div>
 
-      {/* Institutional partners */}
+      {/* Institutional partners: shown only when engaged firms are listed */}
+      {vendor.partners.length > 0 && (
       <Reveal delay={0.15}>
         <div className="mt-16 border-t border-border pt-10">
           <p className="mb-8 text-xs font-medium tracking-label text-muted-foreground">
@@ -59,6 +60,7 @@ export function VendorDiscipline() {
           </p>
         </div>
       </Reveal>
+      )}
     </section>
   )
 }
