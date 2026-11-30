@@ -26,9 +26,36 @@ The deployable website is generated in `out/`; generated output is excluded from
 - Run `Cloudflare connection check` manually to verify the free plan, preserved DNS records, domain activation, HTTPS and inquiry target.
 - `Connect approved custom domain` is a manually run setup workflow. Review current DNS before running it again; it never deletes records and stops on unexpected website DNS or mail records.
 
-## Investor inquiries
+## Investor inquiries, email updates and the backend
 
-The contact section links to `mailto:aipepartners@gmail.com?subject=Investor%20Inquiry`. It opens the visitor's email application; there is no server-side contact form. Footer regulatory registrations and firm disclosures still require owner-supplied content.
+The site is still a static export. Cloudflare Pages Functions in `functions/api/` add a small backend; `public/_routes.json` limits them to `/api/*`, so page views do not use the free function quota.
+
+| Path | What it does |
+| --- | --- |
+| `POST /api/inquiry` | Stores an interest registration in D1, emails the owner, and sends an acknowledgement |
+| `POST /api/subscribe` | Stores a pending subscriber and emails a confirmation link (double opt-in) |
+| `GET /api/confirm?token=` | Confirms a subscription |
+| `GET` / `POST /api/unsubscribe?token=` | GET shows the page with a button; POST unsubscribes |
+| `GET /api/admin/export?type=leads\|subscribers` | CSV download; needs `Authorization: Bearer <ADMIN_TOKEN>` |
+| `GET /api/health` | Shows which parts are configured (true/false only) |
+
+Tables are created on first use. Abuse controls: same-site origin check, hidden honeypot field, 5 submissions per network address per hour, optional Turnstile.
+
+Settings (GitHub repository → Settings → Secrets and variables → Actions; the deploy workflow copies them to Cloudflare):
+
+| Name | Kind | Needed for |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | secret | Must include **Account > D1 > Edit** so the workflow can create and attach the `aipepartners-leads` database |
+| `RESEND_API_KEY`, `MAIL_FROM` | secret, variable | Sending email (resend.com; `MAIL_FROM` like `AI PE Partners <updates@aipepartners.com>` on a domain verified in Resend) |
+| `NOTIFY_EMAIL` | variable | Where new inquiries are sent (default `aipepartners@gmail.com`) |
+| `ADMIN_TOKEN` | secret | CSV export; 24+ random characters |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | variable, secret | Optional human check on the forms |
+
+Without the database the forms show an error with the email link. Without email settings, submissions are stored but no emails are sent.
+
+Local test: `pnpm build && npx wrangler@4 pages dev out --d1 DB`.
+
+Named service providers appear on the site only when listed in `vendor.partners` in `lib/content.ts`; list a firm only after a signed engagement. Regulatory registrations and firm disclosures are not shown yet; add them to `footer.disclosure` in `lib/content.ts` once the owner supplies them.
 
 ## DNS migration record — November 29, 2026
 

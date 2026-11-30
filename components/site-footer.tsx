@@ -1,4 +1,5 @@
 import { footer, nav, site } from '@/lib/content'
+import { NewsletterSignup } from '@/components/newsletter-signup'
 
 export function SiteFooter() {
   return (
@@ -10,6 +11,7 @@ export function SiteFooter() {
               {site.wordmark}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">{site.fund}</p>
+            <NewsletterSignup />
           </div>
 
           <div className="lg:col-span-4 lg:col-start-7">
@@ -37,7 +39,14 @@ export function SiteFooter() {
             {footer.disclosure}
           </p>
           <p className="mt-6 text-xs text-muted-foreground/60">
-            &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
+            &copy; {new Date().getFullYear()} {site.name}. All rights reserved.{' '}
+            <a href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+              Privacy Notice
+            </a>{' '}
+            &middot;{' '}
+            <a href="/terms" className="underline underline-offset-4 hover:text-foreground">
+              Terms of Use
+            </a>
           </p>
         </div>
       </div>

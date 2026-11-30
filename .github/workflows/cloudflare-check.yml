@@ -15,6 +15,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - name: Check D1 permission of the API token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          # Read-only probe. The write test sends an empty request that Cloudflare rejects as invalid,
+          # so no database is created: HTTP 400 means the token may write, HTTP 403 means it may not.
+          import json, os, urllib.request, urllib.error
+          account = os.environ['CLOUDFLARE_ACCOUNT_ID']
+          token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
+          url = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/d1/database'
+          headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+          def call(data=None):
+              request = urllib.request.Request(url, headers=headers, data=data)
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, {}
+          status, body = call()
+          print('D1_READ: HTTP ' + str(status) + '; databases=' + str(len(body.get('result', []))) + '; names=' + ','.join(d.get('name', '') for d in body.get('result', [])))
+          status, body = call(b'{}')
+          print('D1_WRITE_PROBE: HTTP ' + str(status) + ' (400 = allowed, 403 = not allowed)')
+          if status == 200:
+              print('::warning::The empty write probe unexpectedly succeeded; review D1 databases in the dashboard.')
+          PY
       - name: Verify live domains and preserved DNS
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

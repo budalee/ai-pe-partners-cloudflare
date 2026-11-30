@@ -1,7 +1,7 @@
-// Central content source. All copy is derived strictly from the AI PE Partners
-// "Institutional CRE Evergreen Fund" source material. No figures, partners, or
-// claims beyond the source have been introduced. Where the source lacks
-// required website information, a "[Content to be provided]" placeholder is used.
+// Central content source. Copy is derived from the AI PE Partners
+// "Institutional CRE Evergreen Fund" source material. Wording rules for this file:
+// state targets as targets, never as guarantees; name a third party only after a
+// signed engagement; add no figure that the owner has not supplied.
 
 export const site = {
   name: 'AI PE Partners',
@@ -22,7 +22,7 @@ export const hero = {
   eyebrow: 'AI PE PARTNERS',
   titleLines: ['Institutional CRE.', 'Built for Permanent Capital.'],
   supporting:
-    'Data-driven acquisition, permanent hold strategy, and insurance-grade capital preservation for institutional investors.',
+    'Data-driven acquisition, a permanent-hold strategy, and a capital-preservation focus for institutional investors.',
   ctaPrimary: { label: 'Explore Our Strategy', href: '#strategy' },
   ctaSecondary: { label: 'Investor Inquiry', href: '#contact' },
 }
@@ -39,7 +39,7 @@ export const problem = {
     },
     {
       heading: 'Structural Inefficiency Compresses Yields',
-      body: 'Layered fees, transactional churn, and sponsor overhead erode net yields. Structural inefficiency, rather than asset quality, is often the primary drag on returns for institutional allocators.',
+      body: 'Layered fees, transactional churn, and sponsor overhead erode net yields. Structural inefficiency, rather than asset quality, can be the primary drag on returns for institutional allocators.',
     },
   ],
 }
@@ -74,19 +74,19 @@ export const operating = {
   eyebrow: 'Operating Model',
   title: ['Operational Excellence:', '24/7 Autonomous Value Chain'],
   summary:
-    'AI-driven automation reduces operational friction and sponsor overhead across the value chain, functioning as operational infrastructure rather than marketing decoration.',
+    'AI-driven automation serves as operating infrastructure, designed to reduce operational friction and sponsor overhead across the value chain.',
   pillars: [
     {
       title: 'Autonomous Operations',
       body: 'Core operational functions run continuously through autonomous systems, reducing manual intervention and operational drag.',
     },
     {
-      title: '15-Minute SLA Guarantee',
-      body: 'A 15-minute service-level guarantee governs responsiveness across the operating chain, ensuring institutional-grade service standards.',
+      title: '15-Minute Response Target',
+      body: 'A 15-minute response target for operational requests sets the service standard across the operating chain.',
     },
     {
       title: 'Structural Cost Reduction',
-      body: 'Automation structurally reduces recurring operating costs and sponsor overhead, preserving net cash flow for investors.',
+      body: 'Automation is designed to reduce recurring operating costs and sponsor overhead, supporting net cash flow to investors.',
     },
   ],
   chain: [
@@ -102,7 +102,7 @@ export const operating = {
 export const capital = {
   index: '04',
   eyebrow: 'Capital Preservation',
-  title: ['Insurance-Grade', 'Capital Preservation'],
+  title: ['Capital Preservation', 'Through Conservative Leverage'],
   metrics: [
     {
       value: 15,
@@ -116,14 +116,14 @@ export const capital = {
       valueEnd: 60,
       suffix: '%',
       label: 'Conservative LTV',
-      body: 'Conservative loan-to-value of 55–60%, with financing referencing Standard Insurance Company (StanCorp Mortgage Investors).',
+      body: 'A target loan-to-value of 55–60% keeps leverage conservative at the asset level.',
     },
     {
       value: 40,
       valueEnd: 45,
       suffix: '%',
       label: 'Equity Cushion',
-      body: 'A 40–45% equity cushion provides substantial downside protection consistent with insurance-grade capital preservation.',
+      body: 'The corresponding 40–45% equity position is intended as a cushion against declines in asset value.',
     },
   ],
 }
@@ -157,13 +157,13 @@ export const governance = {
   levels: [
     {
       level: 'LEVEL 01',
-      title: 'SEC Rule 2a-5 Compliance',
-      body: 'Valuation practices are structured for compliance with SEC Rule 2a-5, establishing a disciplined framework for fair-value determination.',
+      title: 'Rule 2a-5 Valuation Framework',
+      body: 'Valuation practices are designed to follow the fair-value framework of SEC Rule 2a-5, providing a disciplined basis for fair-value determination.',
     },
     {
       level: 'LEVEL 02',
       title: 'Independent Replication Trails',
-      body: 'Independent replication trails provide verifiable, reproducible valuation documentation, supported by IQ-EQ and VRC.',
+      body: 'Independent replication trails provide verifiable, reproducible valuation documentation, to be supported by an independent fund administrator and valuation agent.',
     },
     {
       level: 'LEVEL 03',
@@ -210,11 +210,12 @@ export const vendor = {
       body: 'Vendors are evaluated against a 100-point quantitative rubric, replacing subjective selection with a structured, repeatable standard.',
     },
     {
-      title: 'Market-Low Rate Lock-In',
-      body: 'Disciplined procurement secures market-low rates and locks in structural cost advantages over the holding period.',
+      title: 'Competitive Rate Lock-In',
+      body: 'Disciplined procurement seeks competitive rates and, where available, locks them in over the holding period.',
     },
   ],
-  partners: ['Seyfarth Shaw', 'Clifford Chance', 'IQ-EQ', 'Vigilant'],
+  // Add a firm name here only after a signed engagement. The section is hidden while this list is empty.
+  partners: [] as string[],
   partnersNote:
     'Institutional-grade partners referenced in the fund materials. No endorsement is implied beyond the source.',
 }
@@ -228,19 +229,19 @@ export const thesis = {
       index: '01',
       key: 'Select',
       title: 'Selective Acquisition',
-      body: 'A data-driven platform identifies assets with permanent competitive advantages.',
+      body: 'A data-driven platform identifies assets with durable competitive advantages.',
     },
     {
       index: '02',
       key: 'Operate',
       title: 'Operational Automation',
-      body: 'Automation and vendor cost discipline reduce sponsor overhead and maximize net cash flow.',
+      body: 'Automation and vendor cost discipline are designed to reduce sponsor overhead and support net cash flow.',
     },
     {
       index: '03',
       key: 'Compound',
       title: 'Compounding Over Time',
-      body: 'Tax-deferred compounding across institutional holding horizons.',
+      body: 'A structure designed to support tax-deferred compounding across institutional holding horizons.',
     },
   ],
 }
@@ -261,5 +262,5 @@ export const footer = {
     },
   ],
   disclosure:
-    'This website is for informational purposes only and does not constitute an offer to sell or a solicitation of an offer to buy any security, nor tax or legal advice. Investor inquiries: aipepartners@gmail.com. Regulatory registrations and firm disclosures: [Content to be provided].',
+    'This website is for informational purposes only and does not constitute an offer to sell or a solicitation of an offer to buy any security, nor tax or legal advice. Any offering will be made only through confidential offering documents to eligible investors. Targets and forward-looking statements are not guarantees, and all investments involve risk, including loss of principal. Investor inquiries: aipepartners@gmail.com.',
 }

@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { ArrowUpRight } from 'lucide-react'
 import { finalCta } from '@/lib/content'
 import { AiMesh } from '@/components/ai-mesh'
+import { InquiryForm } from '@/components/inquiry-form'
 
 export function InvestorCta() {
   return (
@@ -69,6 +70,10 @@ export function InvestorCta() {
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </motion.div>
+        </div>
+
+        <div className="mt-16 max-w-3xl lg:mt-20">
+          <InquiryForm />
         </div>
       </div>
     </section>

@@ -30,6 +30,7 @@ jobs:
       - name: Build existing static website
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: pnpm build
       - name: Check TypeScript
         run: pnpm typecheck
@@ -57,6 +58,9 @@ jobs:
           assert 'aipepartners.example' not in html, 'Placeholder email address'
           assert (root / '404.html').is_file(), 'Missing static 404 page'
           assert not (root / '_worker.js').exists(), 'Unexpected server runtime'
+          assert (root / '_routes.json').is_file(), 'Missing _routes.json: functions would run on every page request'
+          assert (root / 'privacy.html').is_file(), 'Missing privacy notice linked from the forms'
+          assert (root / 'terms.html').is_file(), 'Missing terms of use linked from the footer'
           files = [p for p in root.rglob('*') if p.is_file()]
           assert len(files) <= 20000, 'Free-plan file count limit exceeded'
           assert all(p.stat().st_size <= 25 * 1024 * 1024 for p in files), 'Pages file size limit exceeded'
@@ -95,6 +99,64 @@ jobs:
           print('PAGES_PROJECT: ' + project['name'])
           print('PAGES_SUBDOMAIN: ' + project['subdomain'])
           print('No domain, DNS, email, billing, or plan settings changed')
+          PY
+      - name: Prepare inquiry database and function settings
+        if: github.ref_name == 'cloudflare-setup' || (github.ref_name == 'main' && vars.CLOUDFLARE_PRODUCTION_ENABLED == 'true')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          NOTIFY_EMAIL: ${{ vars.NOTIFY_EMAIL }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          # Creates the free D1 database once and attaches it to the Pages project as DB.
+          # Never fails the deployment: without it the forms answer "not configured" and show the email address.
+          import json, os, sys, urllib.request, urllib.error
+          account = os.environ['CLOUDFLARE_ACCOUNT_ID']
+          token = os.environ['CLOUDFLARE_API_TOKEN'].strip()
+          base = 'https://api.cloudflare.com/client/v4/accounts/' + account
+          headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+          def call(path, data=None, method=None):
+              request = urllib.request.Request(base + path, headers=headers, data=None if data is None else json.dumps(data).encode(), method=method)
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, {'success': False}
+          def skip(reason):
+              print('::warning::Inquiry database not prepared: ' + reason + '. Forms fall back to the email link until this is fixed.')
+              sys.exit(0)
+          name = 'aipepartners-leads'
+          status, response = call('/d1/database?name=' + name)
+          if not response.get('success'):
+              skip('the API token cannot read D1 (HTTP ' + str(status) + '); add the permission "Account > D1 > Edit" to the token')
+          matches = [d for d in response.get('result', []) if d.get('name') == name]
+          if matches:
+              database_id = matches[0]['uuid']
+          else:
+              status, response = call('/d1/database', {'name': name})
+              if not response.get('success'):
+                  skip('could not create the D1 database (HTTP ' + str(status) + ')')
+              database_id = response['result']['uuid']
+              print('D1_DATABASE_CREATED: ' + name)
+          settings = {'d1_databases': {'DB': {'id': database_id}}}
+          env_vars = {}
+          for key in ('RESEND_API_KEY', 'TURNSTILE_SECRET_KEY', 'ADMIN_TOKEN'):
+              if os.environ.get(key, '').strip():
+                  env_vars[key] = {'type': 'secret_text', 'value': os.environ[key].strip()}
+          for key in ('MAIL_FROM', 'NOTIFY_EMAIL'):
+              if os.environ.get(key, '').strip():
+                  env_vars[key] = {'type': 'plain_text', 'value': os.environ[key].strip()}
+          if env_vars:
+              settings['env_vars'] = env_vars
+          status, response = call('/pages/projects/aipepartners-site', {'deployment_configs': {'production': settings, 'preview': settings}}, method='PATCH')
+          if not response.get('success'):
+              skip('could not attach the database to the Pages project (HTTP ' + str(status) + ')')
+          print('D1_BOUND_AS_DB: ' + name + '; settings applied: ' + ', '.join(sorted(env_vars)) if env_vars else 'D1_BOUND_AS_DB: ' + name + '; no optional settings supplied')
           PY
       - name: Deploy preview or approved production
         if: github.ref_name == 'cloudflare-setup' || (github.ref_name == 'main' && vars.CLOUDFLARE_PRODUCTION_ENABLED == 'true')
