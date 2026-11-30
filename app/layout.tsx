@@ -19,6 +19,8 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://aipepartners.com'),
+  alternates: { canonical: '/' },
   title: 'AI PE Partners — Institutional CRE Evergreen Fund',
   description:
     'Data-driven acquisition, permanent hold strategy, and insurance-grade capital preservation for institutional investors.',

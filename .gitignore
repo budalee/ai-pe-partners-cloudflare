@@ -16,3 +16,4 @@ node_modules
 # Generated static build and incremental compiler cache
 /out/
 *.tsbuildinfo
+.wrangler/
