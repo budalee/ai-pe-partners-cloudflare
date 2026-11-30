@@ -55,7 +55,7 @@ Without the database the forms show an error with the email link. Without email 
 
 Local test: `pnpm build && npx wrangler@4 pages dev out --d1 DB`.
 
-Named service providers appear on the site only when listed in `vendor.partners` in `lib/content.ts`; list a firm only after a signed engagement. Footer regulatory registrations and firm disclosures still require owner-supplied content.
+Named service providers appear on the site only when listed in `vendor.partners` in `lib/content.ts`; list a firm only after a signed engagement. Regulatory registrations and firm disclosures are not shown yet; add them to `footer.disclosure` in `lib/content.ts` once the owner supplies them.
 
 ## DNS migration record — November 29, 2026
 

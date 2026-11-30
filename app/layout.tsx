@@ -22,12 +22,12 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
   title: 'AI PE Partners — Institutional CRE Evergreen Fund',
   description:
-    'Data-driven acquisition, permanent hold strategy, and insurance-grade capital preservation for institutional investors.',
+    'Data-driven acquisition, a permanent-hold strategy, and a capital-preservation focus for institutional investors.',
   generator: 'v0.app',
   openGraph: {
     title: 'AI PE Partners — Institutional CRE Evergreen Fund',
     description:
-      'Data-driven acquisition, permanent hold strategy, and insurance-grade capital preservation for institutional investors.',
+      'Data-driven acquisition, a permanent-hold strategy, and a capital-preservation focus for institutional investors.',
     type: 'website',
   },
 }
