@@ -42,6 +42,10 @@ export function SiteFooter() {
             &copy; {new Date().getFullYear()} {site.name}. All rights reserved.{' '}
             <a href="/privacy" className="underline underline-offset-4 hover:text-foreground">
               Privacy Notice
+            </a>{' '}
+            &middot;{' '}
+            <a href="/terms" className="underline underline-offset-4 hover:text-foreground">
+              Terms of Use
             </a>
           </p>
         </div>

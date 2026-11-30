@@ -25,7 +25,14 @@ export function SimplePage({ title, children }: { title: string; children: React
       </main>
       <footer className="border-t border-border">
         <p className="mx-auto max-w-3xl px-6 py-8 text-xs text-muted-foreground/70">
-          &copy; {new Date().getFullYear()} {site.name}. For informational purposes only; not an offer to sell or a solicitation of an offer to buy any security.
+          &copy; {new Date().getFullYear()} {site.name}. For informational purposes only; not an offer to sell or a solicitation of an offer to buy any security.{' '}
+          <a href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+            Privacy Notice
+          </a>{' '}
+          &middot;{' '}
+          <a href="/terms" className="underline underline-offset-4 hover:text-foreground">
+            Terms of Use
+          </a>
         </p>
       </footer>
     </>

@@ -110,6 +110,7 @@ export async function db(env: Env): Promise<D1 | null> {
           organization TEXT NOT NULL DEFAULT '',
           investor_type TEXT NOT NULL,
           country TEXT NOT NULL,
+          city TEXT NOT NULL DEFAULT '',
           message TEXT NOT NULL DEFAULT '',
           accredited INTEGER NOT NULL DEFAULT 0,
           newsletter INTEGER NOT NULL DEFAULT 0,

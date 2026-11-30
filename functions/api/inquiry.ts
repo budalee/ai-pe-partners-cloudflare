@@ -14,6 +14,7 @@ export async function onRequestPost({ request, env, waitUntil }: Ctx): Promise<R
     organization: str(data.organization, 160),
     investorType: str(data.investorType, 60),
     country: str(data.country, 80),
+    city: str(data.city, 80),
     message: str(data.message, 4000),
     accredited: data.accredited === true,
     newsletter: data.newsletter === true,
@@ -35,8 +36,8 @@ export async function onRequestPost({ request, env, waitUntil }: Ctx): Promise<R
 
   const now = new Date().toISOString()
   await database
-    .prepare('INSERT INTO leads (created_at, name, email, organization, investor_type, country, message, accredited, newsletter, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(now, lead.name, lead.email, lead.organization, lead.investorType, lead.country, lead.message, lead.accredited ? 1 : 0, lead.newsletter ? 1 : 0, hash)
+    .prepare('INSERT INTO leads (created_at, name, email, organization, investor_type, country, city, message, accredited, newsletter, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(now, lead.name, lead.email, lead.organization, lead.investorType, lead.country, lead.city, lead.message, lead.accredited ? 1 : 0, lead.newsletter ? 1 : 0, hash)
     .run()
 
   const followUp = async () => {
@@ -46,7 +47,7 @@ export async function onRequestPost({ request, env, waitUntil }: Ctx): Promise<R
       subject: `New investor inquiry: ${lead.name} (${lead.investorType})`,
       text:
         `Name: ${lead.name}\nEmail: ${lead.email}\nOrganization: ${lead.organization || '-'}\n` +
-        `Investor type: ${lead.investorType}\nCountry: ${lead.country}\n` +
+        `Investor type: ${lead.investorType}\nCountry: ${lead.country}\nCity: ${lead.city || '-'}\n` +
         `Self-identified accredited/qualified: ${lead.accredited ? 'yes' : 'no'}\n` +
         `Asked for updates: ${lead.newsletter ? 'yes' : 'no'}\nReceived: ${now}\n\nMessage:\n${lead.message || '-'}`,
     })

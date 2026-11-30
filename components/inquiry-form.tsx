@@ -75,6 +75,7 @@ export function InquiryForm() {
           organization: form.get('organization'),
           investorType: form.get('investorType'),
           country: form.get('country'),
+          city: form.get('city'),
           message: form.get('message'),
           accredited: form.get('accredited') === 'on',
           newsletter: form.get('newsletter') === 'on',
@@ -124,13 +125,17 @@ export function InquiryForm() {
           Email *
           <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} />
         </label>
-        <label className={label}>
+        <label className={`${label} sm:col-span-2`}>
           Organization
           <input name="organization" maxLength={160} autoComplete="organization" className={field} />
         </label>
         <label className={label}>
           Country *
           <input name="country" required maxLength={80} autoComplete="country-name" className={field} />
+        </label>
+        <label className={label}>
+          City
+          <input name="city" maxLength={80} autoComplete="address-level2" className={field} />
         </label>
         <label className={`${label} sm:col-span-2`}>
           Investor type *

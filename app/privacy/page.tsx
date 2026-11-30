@@ -16,8 +16,8 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Interest registration form:</strong> your name, email address, organization, country, investor type, whether you
-          identify as an institutional or accredited investor, and any message you write.
+          <strong>Interest registration form:</strong> your name, email address, organization, country, city, investor type,
+          whether you identify as an institutional or accredited investor, and any message you write.
         </li>
         <li>
           <strong>Email updates:</strong> your email address and the dates you subscribed, confirmed or unsubscribed.

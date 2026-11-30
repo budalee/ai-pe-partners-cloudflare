@@ -1,7 +1,7 @@
 import { Ctx, db, json } from '../../_lib'
 
 const QUERIES: Record<string, string> = {
-  leads: 'SELECT id, created_at, name, email, organization, investor_type, country, accredited, newsletter, status, message FROM leads ORDER BY id DESC LIMIT 5000',
+  leads: 'SELECT id, created_at, name, email, organization, investor_type, country, city, accredited, newsletter, status, message FROM leads ORDER BY id DESC LIMIT 5000',
   subscribers: 'SELECT id, email, status, source, created_at, confirmed_at, unsubscribed_at FROM subscribers ORDER BY id DESC LIMIT 5000',
 }
 
