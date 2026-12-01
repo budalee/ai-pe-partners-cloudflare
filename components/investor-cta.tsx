@@ -48,7 +48,7 @@ export function InvestorCta() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.42 }}
-            className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8"
+            className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-8"
           >
             <div className="min-w-0">
               <p className="mb-2 text-xs font-medium tracking-wide text-navy-foreground/70">
@@ -60,6 +60,18 @@ export function InvestorCta() {
               >
                 {finalCta.ctaPrimary.label}
               </a>
+            </div>
+            <div className="min-w-0">
+              <p className="mb-2 text-xs font-medium tracking-wide text-navy-foreground/70">
+                PHONE
+              </p>
+              <a
+                href={finalCta.phone.href}
+                className="inline-block border-b border-navy-foreground/40 pb-1 text-base font-medium text-navy-foreground transition-colors hover:border-navy-foreground"
+              >
+                {finalCta.phone.label}
+              </a>
+              <p className="mt-2 text-xs text-navy-foreground/70">{finalCta.phone.note}</p>
             </div>
             <a
               href={finalCta.ctaSecondary.href}
